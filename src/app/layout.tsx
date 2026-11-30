@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Libre_Baskerville, Lora, Source_Sans_3, Noto_Sans_Tamil, Hind_Madurai } from "next/font/google";
 import { getLang } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
+import PwaRegistration from "@/components/pwa/PwaRegistration";
 import "./globals.css";
 
 const baskerville = Libre_Baskerville({ subsets: ["latin"], weight: ["400", "700"], style: ["normal", "italic"], variable: "--f-baskerville", display: "swap" });
@@ -21,9 +22,21 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE_URL),
     title: { default: `${name} — ${lang === "ta" ? s.site.fullNameTa : s.site.fullNameEn}`, template: `%s · ${name}` },
     description,
+    manifest: "/manifest.webmanifest",
     icons: {
-      icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
       apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black-translucent",
+      title: "DMK Legal Wing",
+    },
+    formatDetection: {
+      telephone: true,
     },
     // Share images come from the opengraph-image files (site-wide, and per article/activity).
     openGraph: {
@@ -34,10 +47,20 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: lang === "ta" ? "ta_IN" : "en_IN",
     },
     twitter: { card: "summary_large_image" },
+    other: {
+      "mobile-web-app-capable": "yes",
+      "application-name": "DMK Legal Wing",
+      "msapplication-TileColor": "#151515",
+    },
   };
 }
 
-export const viewport: Viewport = { themeColor: "#151515", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: "#151515",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
@@ -50,6 +73,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body>
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        <PwaRegistration />
         {children}
       </body>
     </html>
