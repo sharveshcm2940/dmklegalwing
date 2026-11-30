@@ -1,85 +1,99 @@
-# DMK Legal Wing website
+# DMK Legal Wing — website and administration
 
-React.js front end, Python Flask API, MySQL database.
+The public website and content management system for the Legal Wing (சட்டத்துறை) of the Dravida Munnetra Kazhagam.
 
-```
-client/   React (Vite) public site and /admin panel
-server/   Flask API, models, seed data
-deploy/   nginx, systemd, MySQL setup, backup script
-```
+- **Public site**: Home, About, Leadership, Activities, News & Updates, Resources, Gallery, District Organisers and Contact, in English and தமிழ்.
+- **Administration** (`/admin`): role-based sign-in, dashboard, full create/edit/publish/delete for every content type, CSV import/export of organisers, website settings, a contact inbox, user management and an audit log.
 
-Public pages: Home, About, Ideology, Organisation, Districts, Activities, News, Legal resources, Gallery, Contact. Tamil and English, switchable from the header.
-Admin (`/admin`): News, Activities, Legal resources, Gallery albums and photos, Office bearers, District organisers, Page text (Home, About, Ideology), Contact messages, Change password.
+Stack: Next.js 15 (App Router, server actions), React 19, TypeScript, Prisma ORM, custom CSS. Images are processed with `sharp`.
 
-## 1. Run it on your computer
+---
 
-Needs Python 3.10+, Node 18+, MySQL 8 (or leave `DATABASE_URL` out and it uses a local SQLite file for a quick look).
+## Running locally
 
 ```bash
-# API
-cd server
-python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env                                # then edit it
-python seed.py                                      # creates tables, loads districts, office bearers, page text, first admin
-flask --app wsgi run --port 5000
-
-# Front end, in a second terminal
-cd client
 npm install
-npm run dev                                         # http://localhost:5173  (proxies /api and /uploads to port 5000)
+cp .env.example .env        # then set SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD
+npm run db:setup            # creates the database and imports the source data
+npm run dev                 # http://localhost:3000  ·  admin: http://localhost:3000/admin
 ```
 
-`seed.py` prints the first admin's email and, if `ADMIN_PASSWORD` was empty, a temporary password. Sign in at `/admin` and change it under Password.
+Sign in at `/admin` with the `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env`. **Change that password immediately** under *My account*.
 
-## 2. Put it on the client's server (Ubuntu + nginx)
+Seeding is idempotent and never overwrites edits: it only adds missing settings and imports organisers, office-bearers and portraits into empty tables.
 
-```bash
-sudo mkdir -p /var/www/dmk-legal-wing/{uploads,client-dist}
-sudo chown -R www-data:www-data /var/www/dmk-legal-wing/uploads
+## Source data
 
-# database
-mysql -u root -p < deploy/mysql-setup.sql           # edit the password inside first
+| Data | Source | Where |
+| --- | --- | --- |
+| 74 district organisers (Tamil Nadu, Puducherry, Karaikal) | *District Organisers Updated List.xlsx – Sheet1.pdf* | `prisma/data/organisers.ts` |
+| 25 state office-bearers (President, Secretary, 9 Joint Secretaries, 5 Deputy Secretaries, 9 HQ Advocates) | *Sattaththurai nirvaagigal phone number.pdf* | `prisma/data/leadership.ts` |
+| Portraits and logo | Supplied images | `public/images/` |
 
-# API
-cd /var/www/dmk-legal-wing/server
-python3 -m venv venv && venv/bin/pip install -r requirements.txt
-cp .env.example .env && nano .env                   # set SECRET_KEY, JWT_SECRET_KEY, DATABASE_URL, UPLOAD_DIR, COOKIE_SECURE=true, ADMIN_*
-venv/bin/python seed.py
-sudo cp ../deploy/dmk-legal-wing.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now dmk-legal-wing
+Notes from the import:
 
-# front end (build on any machine, copy dist/ to the server)
-cd client && npm install && npm run build
-rsync -a dist/ user@server:/var/www/dmk-legal-wing/client-dist/
+- Names and numbers are verbatim. Rows with two numbers were checked against the rendered PDF: #31 Mayiladuthurai, #40 Salem Central and #61 Tirunelveli East each have two numbers; #69 Vilupuram South lists two names ("Suresh/ Muthukumar") against one number.
+- The office-bearer PDF is in Tamil. English transliterations were added on 27 Nov 2026 and can be corrected in *Leadership*.
+- Phone numbers were approved for publication on 27 Nov 2026 and are public. Hidden numbers (per record, or in bulk under *District organisers* / *Leadership*) are never sent to the browser.
 
-# nginx + https
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/dmk-legal-wing   # set server_name
-sudo ln -s /etc/nginx/sites-available/dmk-legal-wing /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d legalwing.example.org
+### District map
+
+`src/data/tn-districts.json` holds simplified SVG outlines generated from `geojson/states/tamil-nadu.geojson` in [udit-001/india-maps-data](https://github.com/udit-001/india-maps-data) at commit `2884453`. That repository states no licence. The file has 37 districts: Mayiladuthurai (created in 2020) is drawn within Nagapattinam, and the map shows both units together. To use official boundaries (e.g. from TNGIS), regenerate this file with the same `{ name, d, cx, cy }` shape. Each organiser's **District on the map** field (admin) controls where the unit appears. It defaults from the unit name via `src/lib/districts.ts`. Chengalpattu has no unit in the source list.
+
+## Content that still needs official input
+
+- *About* text (Settings → About content) restates only what the supplied documents establish. Replace it with approved wording.
+- Office address, phone, email, map and social links are empty and stay hidden until entered (Settings → Contact & social).
+- Activities, news, resources and gallery start empty. Each public page shows a clear empty state, and the homepage hides a section until it has published content.
+
+## Notifications, sharing and site pages
+
+- **Enquiry emails:** with `SMTP_URL` set and an office email entered under Settings → Contact, every contact-form message is also emailed to the office (Reply-To is the visitor's address). Without SMTP, messages are only stored in Admin → Messages and nothing is written to the server log.
+- **Share cards:** links shared on WhatsApp, Facebook or X show a generated card (`src/lib/og.tsx`): a site-wide one, and one per news article and activity without a photograph. An item's own photograph is used when it has one.
+- **Privacy notice:** `/privacy` (bilingual) describes exactly what the site collects. Update `src/app/(site)/privacy/page.tsx` if you add analytics, newsletters or anything else that collects data.
+- **Web app manifest and icons:** `src/app/manifest.ts` and `public/icons/`, generated from the supplied logo.
+- **Sourced content:** `prisma/sourced-content.ts` adds the press-sourced activity and news items and the portrait album. It is safe to re-run.
+
+## Roles
+
+| Role | Can manage |
+| --- | --- |
+| Editor | Activities, news, resources, gallery |
+| Administrator | + Leadership, district organisers, messages, website settings |
+| Super administrator | + Users & roles, audit log, backups |
+
+## Security
+
+- Passwords hashed with bcrypt (cost 12). Minimum 12 characters with mixed case and a number.
+- Sessions are random 256-bit tokens in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production). Only a SHA-256 hash is stored in the database. Expiry is 12 hours, sliding.
+- Accounts lock for 15 minutes after 5 failed sign-ins, and sign-in is rate-limited per IP and per email.
+- Every admin page and server action checks the session and role on the server (`requireUser`). The middleware is only a first redirect.
+- Password reset uses single-use, one-hour tokens (stored hashed). Without `SMTP_URL` the link is written to the server log, and super administrators can also issue links from *Users & roles*.
+- Uploads are checked by magic bytes, not extension: JPEG/PNG/WebP up to 10 MB, PDF up to 25 MB. Images are re-encoded to WebP with metadata stripped. Files get random names and are served with `nosniff`; PDFs are sandboxed.
+- Contact form: honeypot field, signed time token, per-IP rate limit and Zod validation on the server.
+- CSV export neutralises spreadsheet formulas. Admin links accept only `/…` or `https://…`.
+- Security headers: `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, referrer and permissions policies. `/admin` is `noindex` and `no-store`.
+- The audit log records sign-ins, failed sign-ins and every create, update, publish, delete, import, export, setting change and backup.
+
+## Production deployment
+
+1. **Database**: in `prisma/schema.prisma` set `provider = "postgresql"`, set `DATABASE_URL` to your PostgreSQL instance, then run `npx prisma db push && npm run db:seed`. The schema is portable as written.
+2. **Storage**: set `STORAGE_DIR` to a persistent volume. To use S3/GCS instead, replace the three functions in `src/lib/storage.ts`; callers only use the returned URL.
+3. Set `SITE_URL` to the public origin (used for the sitemap, Open Graph and reset links), plus `SMTP_URL` / `MAIL_FROM`.
+4. `npm run build && npm start` behind HTTPS.
+5. **Backups**: for SQLite, use *Settings → Create backup now* or `npm run backup` (database plus uploads). For PostgreSQL, use `pg_dump -Fc`. Schedule them daily and keep copies off the server.
+
+The rate limiter is in-process. For more than one app instance, back it with Redis.
+
+## Project layout
+
 ```
-
-Generate the two secrets with `python3 -c "import secrets; print(secrets.token_hex(32))"`.
-Schedule `deploy/backup.sh` with cron.
-
-## 3. Linking it with the main website
-
-Easiest: serve this site on a subdomain such as `legalwing.<their-domain>` and link to it from the main site's menu.
-
-To mount it under a path such as `/legal-wing/` instead: build with `VITE_BASE=/legal-wing/ npm run build`, serve `dist/` from that path in nginx, and proxy `/api/` and `/uploads/` as in `deploy/nginx.conf` (keep them on the same domain so the admin login cookie works). An iframe is possible, but cookies for the admin panel work most reliably when `/admin` is opened directly rather than inside a frame.
-
-## 4. Editing content
-
-Everything on the site is editable from `/admin` except the layout. Bilingual fields (office bearers, page text) have English and Tamil boxes. News, activities, legal resources and gallery captions are written in whichever language the editor types.
-
-## 5. Before launch, check
-
-- Names, spellings and phone numbers in Office bearers and District organisers against the client's latest list.
-- The seeded text for Home, About and Ideology is a starting draft. Replace it with the client's approved wording (Admin, Page text).
-- Fonts load from Google Fonts. If the client's server must not call outside services, download Anek Tamil, Noto Serif Tamil and Source Serif 4, host them in `client/public/fonts` and change the `<link>` in `client/index.html` to `@font-face` rules.
-- Change `server/.env` secrets and the admin password. Keep `COOKIE_SECURE=true` once https is on.
-
-## Security notes
-
-Passwords are hashed. Login sessions use httpOnly cookies with CSRF protection. Login and the contact form are rate limited (limits are per worker process; use `RATELIMIT_STORAGE_URI=redis://...` for exact limits). Uploads are limited to images and PDFs, checked by file signature, renamed, and served with a restrictive policy. News text is shown as plain text, so pasted HTML cannot run.
+prisma/                 schema, seed, source data
+src/app/(site)/         public pages + site.css
+src/app/admin/(auth)/   sign-in, forgotten password, reset
+src/app/admin/(panel)/  dashboard and all management screens
+src/app/admin/actions/  server actions (auth, content, organisers, settings, users)
+src/app/media/          serves uploaded files
+src/components/         site and admin components
+src/lib/                auth, db, storage, i18n, settings, validation helpers
+```

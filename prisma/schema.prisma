@@ -1,0 +1,241 @@
+// DMK Legal Wing — data model
+// Local development uses SQLite. For production switch `provider` to "postgresql"
+// and point DATABASE_URL at your PostgreSQL instance; the model is portable.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Administration ----------
+
+model User {
+  id           String               @id @default(cuid())
+  email        String               @unique
+  name         String
+  passwordHash String
+  role         String               @default("EDITOR") // SUPER_ADMIN | ADMIN | EDITOR
+  active       Boolean              @default(true)
+  failedLogins Int                  @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  sessions     Session[]
+  resetTokens  PasswordResetToken[]
+  auditLogs    AuditLog[]
+}
+
+model Session {
+  id         String   @id // sha256 of the cookie token
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  summary   String
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     String // JSON
+  updatedAt DateTime @updatedAt
+}
+
+// ---------- Content ----------
+
+model Activity {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  title       String
+  titleTa     String?
+  summary     String
+  summaryTa   String?
+  body        String
+  bodyTa      String?
+  category    String
+  date        DateTime
+  location    String?
+  locationTa  String?
+  coverImage  String?
+  coverAlt    String?
+  status      String          @default("DRAFT") // DRAFT | PUBLISHED
+  publishedAt DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  images      ActivityImage[]
+
+  @@index([status, date])
+}
+
+model ActivityImage {
+  id         String   @id @default(cuid())
+  activityId String
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  url        String
+  width      Int?
+  height     Int?
+  caption    String?
+  sortOrder  Int      @default(0)
+}
+
+model NewsArticle {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  titleTa     String?
+  excerpt     String
+  excerptTa   String?
+  body        String
+  bodyTa      String?
+  category    String
+  coverImage  String?
+  coverAlt    String?
+  featured    Boolean   @default(false)
+  status      String    @default("DRAFT") // DRAFT | PUBLISHED (future publishedAt = scheduled)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model Resource {
+  id            String   @id @default(cuid())
+  title         String
+  titleTa       String?
+  description   String?
+  descriptionTa String?
+  category      String
+  fileUrl       String
+  fileName      String
+  fileSize      Int
+  publishedOn   DateTime
+  status        String   @default("DRAFT")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model GalleryAlbum {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  titleTa     String?
+  description String?
+  category    String
+  eventDate   DateTime?
+  status      String         @default("DRAFT")
+  sortOrder   Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  photos      GalleryPhoto[]
+}
+
+model GalleryPhoto {
+  id        String       @id @default(cuid())
+  albumId   String
+  album     GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  url       String
+  width     Int?
+  height    Int?
+  caption   String?
+  captionTa String?
+  sortOrder Int          @default(0)
+  published Boolean      @default(true)
+  createdAt DateTime     @default(now())
+}
+
+// Homepage leadership showcase (party leaders and Legal Wing leaders)
+model Portrait {
+  id        String   @id @default(cuid())
+  nameEn    String
+  nameTa    String
+  captionEn String?
+  captionTa String?
+  years     String?
+  photo     String
+  kind      String   @default("LINEAGE") // LINEAGE | WING
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+// Legal Wing office-bearers directory
+model Leader {
+  id            String   @id @default(cuid())
+  nameTa        String
+  nameEn        String?
+  group         String // STATE | JOINT_SECRETARY | DEPUTY_SECRETARY | HQ_ADVOCATE
+  designationEn String
+  designationTa String
+  locationEn    String?
+  locationTa    String?
+  phone         String?
+  showPhone     Boolean  @default(false)
+  photo         String?
+  sortOrder     Int      @default(0)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Organiser {
+  id         String   @id @default(cuid())
+  serial     Int?
+  district   String
+  districtTa String?
+  region     String   @default("TAMIL_NADU") // TAMIL_NADU | PUDUCHERRY
+  adminDistrict String? // administrative district shown on the map (see src/lib/districts.ts)
+  name       String
+  phones     String   @default("") // comma separated, verbatim digits
+  showPhone  Boolean  @default(false)
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([district])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  category  String
+  subject   String
+  message   String
+  ip        String?
+  status    String   @default("NEW") // NEW | READ | ARCHIVED
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,232 @@
+/* ==========================================================================
+   Motion — restrained, purposeful, and fully disabled for reduced motion.
+   Driven by RevealObserver (adds .is-visible to [data-reveal] elements).
+   ========================================================================== */
+
+/* Page entrance on every navigation */
+.page-enter {
+  animation: page-in 0.7s var(--ease) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Variants (the default rise lives in globals.css) */
+/* The curtain is applied to the children: IntersectionObserver ignores an
+   element whose own clip-path hides it, so the observed box stays unclipped. */
+html.js [data-reveal="clip"] {
+  opacity: 1;
+  transform: none;
+}
+html.js [data-reveal="clip"] > * {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 1.25s var(--ease);
+  transition-delay: calc(var(--d, 0) * 110ms);
+}
+html.js [data-reveal="clip"] img {
+  transform: scale(1.12);
+  transition: transform 1.6s var(--ease), filter 1s var(--ease), clip-path 1.25s var(--ease);
+  transition-delay: calc(var(--d, 0) * 110ms);
+}
+html.js [data-reveal="clip"].is-visible > * {
+  clip-path: inset(0 0 0 0);
+}
+html.js [data-reveal="clip"].is-visible img {
+  transform: scale(1);
+}
+
+/* Lines draw by growing their background, keeping the observed box intact. */
+html.js [data-reveal="line"] {
+  opacity: 1;
+  transform: none;
+  background: linear-gradient(var(--line-color, var(--black)), var(--line-color, var(--black))) left center / 0% 100% no-repeat;
+  transition: background-size 1.6s var(--ease);
+  transition-delay: calc(var(--d, 0) * 90ms);
+}
+html.js [data-reveal="line"].is-visible {
+  background-size: 100% 100%;
+}
+
+html.js [data-reveal="left"] {
+  transform: translateX(-28px);
+}
+html.js [data-reveal="left"].is-visible {
+  transform: none;
+}
+
+html.js [data-reveal="zoom"] {
+  transform: scale(0.96);
+}
+html.js [data-reveal="zoom"].is-visible {
+  transform: none;
+}
+
+/* Section headings: the rule draws, then the title rises */
+html.js .section-head .section-head__rule,
+html.js .sh-display,
+html.js .sh-masthead__bar {
+  transition: transform 1s var(--ease), opacity 0.9s var(--ease), border-color 0.6s;
+}
+html.js .section-head:not(.is-visible) .section-head__rule {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+html.js .section-head .section-head__rule {
+  transform-origin: left;
+}
+html.js .sh-display__word {
+  transition: clip-path 1.3s var(--ease) 0.15s, transform 1.3s var(--ease) 0.15s;
+}
+html.js .sh-display:not(.is-visible) .sh-display__word {
+  clip-path: inset(0 100% 0 0);
+  transform: translateX(-12px);
+}
+/* (.sh-display itself is the observed element and is never clipped) */
+html.js .sh-display.is-visible .sh-display__word {
+  clip-path: inset(0 -5% 0 0);
+}
+html.js .sh-vertical__label {
+  transition: clip-path 1.2s var(--ease) 0.2s;
+}
+html.js .sh-vertical:not(.is-visible) .sh-vertical__label {
+  clip-path: inset(0 0 100% 0);
+}
+
+/* The flag band draws across the page */
+html.js .flag-rule[data-reveal] span {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.2s var(--ease);
+}
+html.js .flag-rule[data-reveal] span:last-child {
+  transition-delay: 0.15s;
+}
+html.js .flag-rule[data-reveal].is-visible span {
+  transform: scaleX(1);
+}
+html.js .flag-rule[data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Hero: portraits settle in sequence and drift slightly with the scroll */
+.lineage__plates {
+  will-change: transform;
+}
+
+/* Purpose band: words of the quote surface softly */
+html.js .purpose__mark {
+  transition: transform 1.2s var(--ease), opacity 1.2s;
+}
+html.js .purpose__inner:not(.is-visible) .purpose__mark {
+  transform: translateY(30px) scale(0.8);
+  opacity: 0;
+}
+
+/* Lists that build line by line */
+/* Rows start hidden only inside a [data-reveal] element that has not been revealed
+   yet, so a list without a reveal trigger can never stay invisible. */
+html.js .ruled-list > div,
+html.js .date-list li,
+html.js .headline-list li,
+html.js .doc-row,
+html.js .roster__list li,
+html.js .objectives li,
+html.js .org-chart li {
+  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+}
+html.js [data-reveal]:not(.is-visible) :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li),
+html.js :is(.ruled-list, .date-list, .headline-list, .doc-list, .roster__list, .objectives, .org-chart)[data-reveal]:not(.is-visible) > * {
+  opacity: 0;
+  transform: translateY(10px);
+}
+html.js :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li):nth-child(1) { transition-delay: 0.05s; }
+html.js :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li):nth-child(2) { transition-delay: 0.12s; }
+html.js :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li):nth-child(3) { transition-delay: 0.19s; }
+html.js :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li):nth-child(4) { transition-delay: 0.26s; }
+html.js :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li):nth-child(5) { transition-delay: 0.33s; }
+html.js :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li):nth-child(6) { transition-delay: 0.4s; }
+html.js :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li):nth-child(n + 7) { transition-delay: 0.46s; }
+
+/* District index on the homepage: letters fall into place */
+html.js .district-index.is-visible .district-index__group {
+  animation: rise 0.8s var(--ease) both;
+}
+html.js .district-index__group:nth-child(odd) {
+  animation-delay: 0.08s;
+}
+html.js .district-index__group:nth-child(3n) {
+  animation-delay: 0.16s;
+}
+html.js .district-index:not(.is-visible) .district-index__group {
+  opacity: 0;
+}
+
+/* District map: outlines fade in across the state */
+.dmap__d {
+  animation: map-in 0.7s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+@keyframes map-in {
+  from {
+    opacity: 0;
+  }
+}
+.dmap__card {
+  animation: card-in 0.5s var(--ease) both;
+}
+.dmap__card:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.dmap__card:nth-child(3) {
+  animation-delay: 0.16s;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+/* Directory rows appear in sequence */
+.dir-table tbody tr {
+  animation: fade-in 0.45s var(--ease) both;
+}
+
+/* Buttons: a gentle press */
+.btn:active,
+.dmap__call:active,
+.chip:active {
+  transform: translateY(1px);
+}
+
+/* Counters keep a steady width while counting */
+[data-count] {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .dmap__d,
+  .dmap__card,
+  .dir-table tbody tr {
+    animation: none !important;
+  }
+  html.js [data-reveal],
+  html.js [data-reveal] img,
+  html.js [data-reveal="clip"] > *,
+  html.js .section-head .section-head__rule,
+  html.js .sh-display__word,
+  html.js .sh-vertical__label,
+  html.js .flag-rule[data-reveal] span,
+  html.js .purpose__mark,
+  html.js :is(.ruled-list > div, .date-list li, .headline-list li, .doc-row, .roster__list li, .objectives li, .org-chart li),
+  html.js .district-index__group {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
