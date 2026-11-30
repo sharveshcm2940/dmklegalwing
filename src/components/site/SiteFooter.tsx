@@ -81,6 +81,37 @@ export default async function SiteFooter({ lang, t, nav }: { lang: Lang; t: Dict
           )}
         </div>
       </div>
+      {/* Prominent OneSash Developer Attribution Banner */}
+      <div className="wrap site-footer__credit-wrap">
+        <a
+          href="https://www.onesash.co.in"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="onesash-badge"
+          aria-label="Developed by OneSash — www.onesash.co.in"
+        >
+          <div className="onesash-badge__left">
+            <span className="onesash-badge__tag">
+              {lang === "ta" ? "இணையதள வடிவமைப்பு & உருவாக்கம்" : "Design & Engineering Partner"}
+            </span>
+            <span className="onesash-badge__dev">
+              {lang === "ta" ? "உருவாக்கம்: " : "Developed by "}
+              <strong>OneSash</strong>
+            </span>
+            <span className="onesash-badge__url">www.onesash.co.in ↗</span>
+          </div>
+          <div className="onesash-badge__logo-box">
+            <img
+              src="/images/onesash-logo.png"
+              alt="OneSash — One Vision. One Force. One Identity."
+              className="onesash-badge__img"
+              width={160}
+              height={58}
+            />
+          </div>
+        </a>
+      </div>
+
       <div className="wrap site-footer__base">
         <p>
           © {year} {pick(lang, s.footer.copyrightEn, s.footer.copyrightTa)}

@@ -59,6 +59,23 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <Link href="/" target="_blank" className="a-sidebar__site">
             View public website ↗
           </Link>
+          <a
+            href="https://www.onesash.co.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="a-sidebar__onesash-card"
+            title="Developed by OneSash"
+          >
+            <img
+              src="/images/onesash-dark.png"
+              alt="OneSash"
+              className="a-sidebar__onesash-img"
+            />
+            <div className="a-sidebar__onesash-text">
+              <span className="a-sidebar__onesash-by">Developed by</span>
+              <span className="a-sidebar__onesash-brand">OneSash ↗</span>
+            </div>
+          </a>
         </div>
       </aside>
       <div className="a-main">
@@ -85,6 +102,28 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           </form>
         </header>
         <main className="a-content">{children}</main>
+        <footer className="a-footer">
+          <div className="a-footer__left">
+            <strong>DMK Legal Wing Administration</strong>
+            <span>Official Content Management System</span>
+          </div>
+          <a
+            href="https://www.onesash.co.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="a-footer__onesash-badge"
+          >
+            <div className="a-footer__onesash-meta">
+              <span className="a-footer__onesash-lbl">Engineered & Developed by</span>
+              <strong className="a-footer__onesash-name">OneSash ↗</strong>
+            </div>
+            <img
+              src="/images/onesash-dark.png"
+              alt="OneSash"
+              className="a-footer__onesash-img"
+            />
+          </a>
+        </footer>
       </div>
     </div>
   );

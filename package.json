@@ -9,8 +9,8 @@
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:setup": "prisma db push && tsx prisma/seed.ts",
+    "db:seed": "tsx prisma/seed.ts && tsx prisma/seed-real-content.ts",
+    "db:setup": "prisma db push && tsx prisma/seed.ts && tsx prisma/seed-real-content.ts",
     "backup": "node scripts/backup.mjs"
   },
   "prisma": {

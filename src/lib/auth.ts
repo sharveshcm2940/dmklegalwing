@@ -43,9 +43,7 @@ export function verifyPassword(pw: string, hash: string) {
 }
 
 export function passwordProblem(pw: string): string | null {
-  if (pw.length < 12) return "Password must be at least 12 characters.";
-  if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw) || !/[0-9]/.test(pw))
-    return "Password must include upper-case, lower-case letters and a number.";
+  if (pw.length < 8) return "Password must be at least 8 characters.";
   return null;
 }
 

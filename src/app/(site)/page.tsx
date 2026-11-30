@@ -29,7 +29,12 @@ export default async function HomePage() {
     <>
       {/* ---------------- Hero ---------------- */}
       <section className="hero">
-        <SunRays className="hero__rays" />
+        <img
+          src="/images/dmk-sun-logo.png"
+          alt="DMK Rising Sun"
+          className="hero__emblem"
+          aria-hidden="true"
+        />
         <div className="wrap hero__grid">
           <div className="hero__copy">
             <p className="eyebrow hero__kicker">{pick(lang, s.hero.kickerEn, s.hero.kickerTa)}</p>

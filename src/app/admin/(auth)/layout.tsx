@@ -15,6 +15,22 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         <Link href="/" className="a-auth__back">
           ← Return to the public website
         </Link>
+        <div className="a-auth__onesash-card">
+          <span className="a-auth__onesash-tag">Engineered & Developed by</span>
+          <a
+            href="https://www.onesash.co.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="a-auth__onesash-link"
+          >
+            <img
+              src="/images/onesash-dark.png"
+              alt="OneSash"
+              className="a-auth__onesash-img"
+            />
+            <span className="a-auth__onesash-txt">OneSash · www.onesash.co.in ↗</span>
+          </a>
+        </div>
       </aside>
       <main className="a-auth__main">{children}</main>
     </div>

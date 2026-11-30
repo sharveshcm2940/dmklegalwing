@@ -11,8 +11,8 @@ async function main() {
   // Administrator
   const email = (process.env.SEED_ADMIN_EMAIL || "").toLowerCase().trim();
   const password = process.env.SEED_ADMIN_PASSWORD || "";
-  if (!email || password.length < 12) {
-    throw new Error("Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (12+ characters) in .env before seeding.");
+  if (!email || password.length < 8) {
+    throw new Error("Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env before seeding.");
   }
   const existing = await prisma.user.findUnique({ where: { email } });
   if (!existing) {
